@@ -39,13 +39,28 @@ fn getTotal(path: []const u8) !u64 {
 fn hasRepeat(num: u64) !bool {
     const str = try std.fmt.bufPrint(&strBuffer, "{d}", .{num});
 
-    if (str.len % 2 != 0)
-        return false;
+    for(1..str.len / 2 + 1) |i| {
+        if(hasRepeatInWindow(str, i))
+            return true;
+    }
+    return false;
+}
 
-    const left = str[0 .. str.len / 2];
-    const right = str[str.len / 2 ..];
+fn hasRepeatInWindow(str: []const u8, searchWidth: usize) bool {
+    const target = str[0..searchWidth];
+    var i: usize = searchWidth;
+    while (i < str.len) {
+        // If str.len is not divisible by searchWidth, return false
+        if (i + searchWidth > str.len)
+            return false;
 
-    return std.mem.eql(u8, left, right);
+        const window = str[i..i + searchWidth];
+        if (!std.mem.eql(u8, target, window))
+            return false;
+
+        i += searchWidth;
+    }
+    return true;
 }
 
 fn getRepeatsInRange(low: u64, high: u64, results: *std.ArrayList(u64)) !void {
@@ -77,21 +92,35 @@ fn addRepeats(repeats: []const u64) u64 {
 
 test "test example input" {
     const total = try getTotal("input/day2-example.txt");
-    try std.testing.expectEqual(1227775554, total);
+    try std.testing.expectEqual(4174379265, total);
 }
 
 test "repeat number" {
     try std.testing.expectEqual(true, hasRepeat(22));
-    try std.testing.expectEqual(false, hasRepeat(222));
+    try std.testing.expectEqual(true, hasRepeat(222));
     try std.testing.expectEqual(true, hasRepeat(2222));
     try std.testing.expectEqual(true, hasRepeat(123123));
+    try std.testing.expectEqual(false, hasRepeat(1231231));
+
+    // Part 2
+    try std.testing.expectEqual(true, hasRepeat(999));
+    try std.testing.expectEqual(true, hasRepeat(565656));
+    try std.testing.expectEqual(true, hasRepeat(824824824));
+}
+
+test "repeat in search window width" {
+    try std.testing.expectEqual(true, hasRepeatInWindow("323232", 2));
+    try std.testing.expectEqual(true, hasRepeatInWindow("999", 1));
+    try std.testing.expectEqual(true, hasRepeatInWindow("222", 1));
+    try std.testing.expectEqual(false, hasRepeatInWindow("12312312", 3));
+    try std.testing.expectEqual(false, hasRepeatInWindow("1231231", 3));
 }
 
 test "find repeats in range" {
     try testFindRepeatsInRange(11, 22, &[_]u64{ 11, 22 });
-    try testFindRepeatsInRange(95, 115, &[_]u64{99});
-    try testFindRepeatsInRange(998, 1012, &[_]u64{1010});
-    try testFindRepeatsInRange(2121212118, 2121212124, &[_]u64{});
+    try testFindRepeatsInRange(95, 115, &[_]u64{99, 111});
+    try testFindRepeatsInRange(998, 1012, &[_]u64{999, 1010});
+    try testFindRepeatsInRange(2121212118, 2121212124, &[_]u64{2121212121});
 }
 
 fn testFindRepeatsInRange(
