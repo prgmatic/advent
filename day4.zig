@@ -5,24 +5,52 @@ const allocator = std.heap.page_allocator;
 
 pub fn main() !void {
     const grid = try readGridFromFile("input/day4.txt");
-    const count = getAccessibleCount(grid);
+    const count = removalRoutine(grid);
     std.debug.print("count {d}", .{count});
 }
 
 fn getAccessibleCount(grid: Grid) u32 {
     var result: u32 = 0;
     for(0..grid.data.len) |i| {
-        const x = @as(i16, @intCast(i % grid.width));
-        const y = @as(i16, @intCast(i / grid.width));
-        if(grid.data[i] == GridItem.Paper and getNeighborCount(grid, x, y) < 4)
+        if(grid.data[i] == GridItem.Paper and getNeighborCount(grid, i) < 4)
             result += 1;
     }
     return result;
 }
 
-fn getNeighborCount(grid: Grid, x: i16, y: i16) u8 {
-    var result: u8 = 0;
+fn getAccssibleCountAndRemove(grid: Grid) u32 {
+    var removeBuffer: [2048]usize = undefined;
 
+    var result: u32 = 0;
+    for(0..grid.data.len) |i| {
+        if(grid.data[i] == GridItem.Paper and getNeighborCount(grid, i) < 4) {
+            removeBuffer[result] = i;
+            result += 1;
+        }
+    }
+    for(0..result) |i| {
+        grid.data[removeBuffer[i]] = GridItem.None;
+    }
+    return result;
+}
+
+fn removalRoutine(grid: Grid) u32 {
+    var result: u32 = getAccssibleCountAndRemove(grid);
+    var removed: u32 = result;
+
+    while(removed > 0){
+        removed = getAccssibleCountAndRemove(grid);
+        result += removed;
+    }
+
+    return result;
+}
+
+fn getNeighborCount(grid: Grid, index: usize) u8 {
+    const x = @as(i16, @intCast(index % grid.width));
+    const y = @as(i16, @intCast(index / grid.width));
+
+    var result: u8 = 0;
     if(grid.getItemAtCoord(x    , y + 1) == GridItem.Paper) result += 1;
     if(grid.getItemAtCoord(x + 1, y + 1) == GridItem.Paper) result += 1;
     if(grid.getItemAtCoord(x + 1, y    ) == GridItem.Paper) result += 1;
@@ -31,7 +59,6 @@ fn getNeighborCount(grid: Grid, x: i16, y: i16) u8 {
     if(grid.getItemAtCoord(x - 1, y - 1) == GridItem.Paper) result += 1;
     if(grid.getItemAtCoord(x - 1, y    ) == GridItem.Paper) result += 1;
     if(grid.getItemAtCoord(x - 1, y + 1) == GridItem.Paper) result += 1;
-    
     return result;
 }
 
@@ -65,7 +92,7 @@ fn readGridFromFile(path: []const u8) !Grid {
 const Grid = struct {
     width: u16,
     height: u16,
-    data: []const GridItem,
+    data: []GridItem,
 
     fn isValidCoord(self: Grid, x: i16, y: i16) bool {
         return x >= 0 and x < self.width and
@@ -84,21 +111,29 @@ const Grid = struct {
 
 const GridItem = enum(u8) { None = 0, Paper = 1 };
 
-test "test example" {
+test "test example day 1" {
     const grid = try readGridFromFile("input/day4-example.txt");
-    const count = getAccessibleCount(grid);
+    const count = getAccssibleCountAndRemove(grid);
     try std.testing.expectEqual(13, count);
 }
 
+test "test example day 2" {
+    const grid = try readGridFromFile("input/day4-example.txt");
+    const count = removalRoutine(grid);
+    try std.testing.expectEqual(43, count);
+}
+
 test "grid test" {
-    const grid = Grid{ 
-        .width = 4, 
-        .height = 4, 
-        .data = &[_]GridItem{ 
+    var data = [_]GridItem{ 
             GridItem.None, GridItem.Paper, GridItem.None, GridItem.Paper, 
             GridItem.Paper, GridItem.None, GridItem.Paper, GridItem.None, 
             GridItem.None, GridItem.Paper, GridItem.None, GridItem.Paper, 
-            GridItem.Paper, GridItem.None, GridItem.Paper, GridItem.None } };
+            GridItem.Paper, GridItem.None, GridItem.Paper, GridItem.None };
+    const grid = Grid { 
+        .width = 4, 
+        .height = 4, 
+        .data = data[0..] 
+    };
 
     try std.testing.expectEqual(false, grid.isValidCoord(-1, -1));
     try std.testing.expectEqual(GridItem.None, grid.getItemAtCoord(0, 0));
