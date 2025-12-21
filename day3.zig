@@ -1,47 +1,70 @@
 const std = @import("std");
 
 var strBuffer: [256]u8 = undefined;
+var valueBuffer: [16]u64 = undefined;
 
 pub fn main() !void {
-    const total = try getTotal("input/day3.txt");
+    const total = try getTotal("input/day3.txt", 12);
     std.debug.print("total {d}", .{total});
 }
 
-fn getTotal(path: []const u8) !u32 {
-    var result: u32 = 0;
+fn getTotal(path: []const u8, batteryCount: usize) !u64 {
+    var result: u64 = 0;
 
     var file = try std.fs.cwd().openFile(path, .{});
     defer file.close();
     var reader = file.reader(&strBuffer);
 
     while (try reader.interface.takeDelimiter('\n')) |line| {
-        result += try getMaxJoltage(line);
+        result += try getMaxJoltage(line, batteryCount);
     }
 
     return result;
 }
 
-fn getMaxJoltage(bank: []const u8) !u32 {
-    var left = try getDigit(bank, 0);
-    var right = try getDigit(bank, bank.len - 1);
-    var leftIndex: usize = 1;
+fn getMaxJoltage(bank: []const u8, batteryCount: usize) !u64 {
+    var values = valueBuffer[0..batteryCount];
+    var leftIndex: usize = 0;
 
-    for (1..bank.len - 1) |i| {
-        const valueAtDigit = try getDigit(bank, i);
-        if (valueAtDigit > left) {
-            left = valueAtDigit;
-            leftIndex = i + 1;
+    for(0..batteryCount) |i| {
+        const endIndex = bank.len - (batteryCount - 1 - i);
+        const bat = try getLargestJolt(bank, leftIndex, endIndex);
+        values[i] = bat.joltage;
+        leftIndex = bat.batteryIndex + 1;
+    }
+
+    var result: u64 = 0;
+    for(0..batteryCount) |i| {
+        var jolts = values[i];
+        const exp = batteryCount - 1 - i;
+        if(exp > 0) {
+            jolts *= std.math.pow(u64, 10, exp);
+        }
+        result += jolts;
+    }
+
+    return result;
+}
+
+fn getLargestJolt(str: []const u8, startIndex: usize, endIndex: usize) !struct{
+    joltage: u32,
+    batteryIndex: usize
+} {
+    var joltage = try getDigit(str, startIndex);
+    var batteryIndex = startIndex;
+
+    for (startIndex + 1..endIndex) |i| {
+        const valueAtDigit = try getDigit(str, i);
+        if (valueAtDigit > joltage) {
+            joltage = valueAtDigit;
+            batteryIndex = i;
         }
     }
 
-    for (leftIndex..bank.len) |i| {
-        const valueAtDigit = try getDigit(bank, i);
-        if (valueAtDigit > right) {
-            right = valueAtDigit;
-        }
-    }
-
-    return left * 10 + right;
+    return .{
+        .joltage = joltage, 
+        .batteryIndex = batteryIndex
+    };
 }
 
 fn getDigit(str: []const u8, index: usize) !u32 {
@@ -52,14 +75,18 @@ fn getDigit(str: []const u8, index: usize) !u32 {
 }
 
 test "test example" {
-    const total = try getTotal("input/day3-example.txt");
+    var total = try getTotal("input/day3-example.txt", 2);
     try std.testing.expectEqual(357, total);
+    total = try getTotal("input/day3-example.txt", 12);
+    try std.testing.expectEqual(3121910778619, total);
 }
 
 test "get joltage" {
-    try std.testing.expectEqual(34, getMaxJoltage("34"));
-    try std.testing.expectEqual(84, getMaxJoltage("384"));
-    try std.testing.expectEqual(86, getMaxJoltage("38164"));
+    try std.testing.expectEqual(34, getMaxJoltage("34", 2));
+    try std.testing.expectEqual(84, getMaxJoltage("384", 2));
+    try std.testing.expectEqual(86, getMaxJoltage("38164", 2));
+    try std.testing.expectEqual(434234234278, getMaxJoltage("234234234234278", 12));
+    try std.testing.expectEqual(888911112111, getMaxJoltage("818181911112111", 12));
 }
 
 test "get digit" {
