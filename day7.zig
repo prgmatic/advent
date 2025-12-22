@@ -32,43 +32,37 @@ fn getMapRow(map: []const u8, row: usize, lineWidth: usize) []const u8 {
     return map[rowStart .. rowStart + lineWidth - 1];
 }
 
-fn calculateSplits(map: []const u8) u32 {
+fn calculateSplits(map: []const u8) u64 {
     const lineWidth = getLineWidth(map);
     const mapWidth = lineWidth - 1;
     const rowCount = (map.len + 1) / lineWidth;
     const splitRowCount = rowCount / 2 - 1;
-    var splitCount: u32 = 0;
 
-    var laserBuffer: [256]bool = undefined;
+    var laserBuffer: [256]u64 = undefined;
     var lasers = laserBuffer[0..mapWidth];
-    @memset(lasers, false);
-    lasers[mapWidth / 2] = true;
-    // std.debug.print("{d}\n", .{splitRowCount});
+    @memset(lasers, 0);
+    lasers[mapWidth / 2] = 1;
     for (0..splitRowCount) |splitIndex| {
-        var rs: u32 = 0;
         const row = getMapRow(map, 2 + splitIndex * 2, lineWidth);
-        // std.debug.print("{s}\n", .{row});
         for (0..mapWidth) |i| {
-            if (row[i] == '^' and lasers[i]) {
-                lasers[i] = false;
-                lasers[i - 1] = true;
-                lasers[i + 1] = true;
-                splitCount += 1;
-                rs += 1;
+            if (row[i] == '^' and lasers[i] > 0) {
+                lasers[i - 1] += lasers[i];
+                lasers[i + 1] += lasers[i];
+                lasers[i] = 0;
             }
         }
-        // for (0..mapWidth) |i| {
-        //     const t: u8 = if(lasers[i]) '|' else '.';
-        //     std.debug.print("{c}", .{t});
-        // }
-        // std.debug.print(" {d}\n", .{rs});
     }
 
-    return splitCount;
+    var pathCount: u64 = 0;
+    for (lasers) |val| {
+        pathCount += val;
+    }
+
+    return pathCount;
 }
 
 test "example" {
     const map = try getTachyonMap("input/day7-example.txt");
     const splitCount = calculateSplits(map);
-    try std.testing.expectEqual(21, splitCount);
+    try std.testing.expectEqual(40, splitCount);
 }
