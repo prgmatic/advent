@@ -1,4 +1,4 @@
-vim.api.nvim_create_autocmd("BufReadPost", {
+vim.api.nvim_create_autocmd("BufEnter", {
   callback = function(args)
     local buf = args.buf
     local path = vim.api.nvim_buf_get_name(buf)
