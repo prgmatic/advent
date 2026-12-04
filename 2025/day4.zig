@@ -3,8 +3,9 @@ const std = @import("std");
 var strBuffer: [256]u8 = undefined;
 const allocator = std.heap.page_allocator;
 
-pub fn main() !void {
-    const grid = try readGridFromFile("input/day4.txt");
+pub fn main(init: std.process.Init) !void {
+    const io = init.io;
+    const grid = try readGridFromFile(io, "input/day4.txt");
     const count = removalRoutine(grid);
     std.debug.print("count {d}", .{count});
 }
@@ -62,11 +63,11 @@ fn getNeighborCount(grid: Grid, index: usize) u8 {
     return result;
 }
 
-fn readGridFromFile(path: []const u8) !Grid {
-    var file = try std.fs.cwd().openFile(path, .{});
-    defer file.close();
+fn readGridFromFile(io: std.Io, path: []const u8) !Grid {
+    var file = try std.Io.Dir.cwd().openFile(io, path, .{});
+    defer file.close(io);
 
-    var reader = file.reader(&strBuffer);
+    var reader = file.reader(io, &strBuffer);
 
     var gridData: std.ArrayList(GridItem) = .empty;
     defer gridData.deinit(allocator);
@@ -112,13 +113,13 @@ const Grid = struct {
 const GridItem = enum(u8) { None = 0, Paper = 1 };
 
 test "test example day 1" {
-    const grid = try readGridFromFile("input/day4-example.txt");
+    const grid = try readGridFromFile(std.testing.io, "input/day4-example.txt");
     const count = getAccssibleCountAndRemove(grid);
     try std.testing.expectEqual(13, count);
 }
 
 test "test example day 2" {
-    const grid = try readGridFromFile("input/day4-example.txt");
+    const grid = try readGridFromFile(std.testing.io, "input/day4-example.txt");
     const count = removalRoutine(grid);
     try std.testing.expectEqual(43, count);
 }
@@ -147,7 +148,7 @@ test "grid test" {
 }
 
 test "grid from file" {
-    const grid = try readGridFromFile("input/day4-example.txt");
+    const grid = try readGridFromFile(std.testing.io, "input/day4-example.txt");
     try std.testing.expectEqual(10, grid.width);
     try std.testing.expectEqual(10, grid.height);
     try std.testing.expectEqual(GridItem.None, grid.getItemAtCoord(0, 0));

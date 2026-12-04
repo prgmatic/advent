@@ -3,11 +3,11 @@ const std = @import("std");
 const alloc = std.heap.page_allocator;
 var  strBuffer: [128]u8 = undefined;
 
-fn getVectorsFromFile(path: []const u8) ![]const Vec3 {
-    var file = try std.fs.cwd().openFile(path, .{});
-    defer file.close();
+fn getVectorsFromFile(io: std.Io, path: []const u8) ![]const Vec3 {
+    var file = try std.Io.Dir.cwd().openFile(io, path, .{});
+    defer file.close(io);
 
-    var reader = file.reader(&strBuffer);
+    var reader = file.reader(io, &strBuffer);
     var results: std.ArrayList(Vec3) = .empty;
     defer results.deinit(alloc);
 
@@ -87,7 +87,7 @@ const Vec3 = struct {
 
 
 test "example" {
-    const v = try getVectorsFromFile("input/day8-example.txt");
+    const v = try getVectorsFromFile(std.testing.io, "input/day8-example.txt");
 
     try calcDistancesAndSort(v);
 

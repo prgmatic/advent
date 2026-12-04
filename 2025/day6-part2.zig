@@ -2,21 +2,16 @@ const std = @import("std");
 
 const allocator = std.heap.page_allocator;
 
-pub fn main() !void {
-    const data = try getProblemData("input/day6.txt");
+pub fn main(init: std.process.Init) !void {
+    const io = init.io;
+    const data = try getProblemData(io, "input/day6.txt");
     const result = solveProblems(data);
     std.debug.print("{d}\n", .{result});
     allocator.free(data);
 }
 
-fn getProblemData(path: []const u8) ![]const u8 {
-    var file = try std.fs.cwd().openFile(path, .{});
-    defer file.close();
-
-    const buffer = try allocator.alloc(u8, try file.getEndPos());
-    _ = try file.readAll(buffer);
-
-    return buffer;
+fn getProblemData(io: std.Io, path: []const u8) ![]const u8 {
+    return std.Io.Dir.cwd().readFileAlloc(io, path, allocator, .unlimited);
 }
 
 fn solveProblems(data: []const u8) u64 {
@@ -61,7 +56,7 @@ fn getLineWidth(data: []const u8) usize {
 }
 
 test "example" {
-    const data = try getProblemData("input/day6-example.txt");
+    const data = try getProblemData(std.testing.io, "input/day6-example.txt");
     const result = solveProblems(data);
     allocator.free(data);
     try std.testing.expectEqual(3263827, result);

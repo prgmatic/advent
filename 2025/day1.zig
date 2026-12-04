@@ -1,7 +1,8 @@
 const std = @import("std");
 
-pub fn main() !void {
-    const ins = try getInstructions("input/day1.txt");
+pub fn main(init: std.process.Init) !void {
+    const io = init.io;
+    const ins = try getInstructions(io, "input/day1.txt");
     const password = getPassword(ins);
     std.debug.print("Password: {d}\n", .{password});
 }
@@ -37,16 +38,16 @@ fn getRotationIndex(value: i32) i32 {
     return result;
 }
 
-fn getInstructions(path: []const u8) ![]i32 {
+fn getInstructions(io: std.Io, path: []const u8) ![]i32 {
     const allocator = std.heap.page_allocator;
     var results: std.ArrayList(i32) = .empty;
     defer results.deinit(allocator);
 
-    var file = try std.fs.cwd().openFile(path, .{});
-    defer file.close();
+    var file = try std.Io.Dir.cwd().openFile(io, path, .{});
+    defer file.close(io);
 
     var buffer: [16]u8 = undefined;
-    var reader = file.reader(&buffer);
+    var reader = file.reader(io, &buffer);
 
     while (try reader.interface.takeDelimiter('\n')) |line| {
         var value = try std.fmt.parseInt(i32, line[1..], 10);
@@ -61,7 +62,7 @@ fn getInstructions(path: []const u8) ![]i32 {
 }
 
 test "example" {
-    const ins = try getInstructions("input/day1-example.txt");
+    const ins = try getInstructions(std.testing.io, "input/day1-example.txt");
     const pass = getPassword(ins);
     try std.testing.expectEqual(6, pass);
 }

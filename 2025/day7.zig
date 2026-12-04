@@ -2,20 +2,15 @@ const std = @import("std");
 
 const allocator = std.heap.page_allocator;
 
-pub fn main() !void {
-    const map = try getTachyonMap("input/day7.txt");
+pub fn main(init: std.process.Init) !void {
+    const io = init.io;
+    const map = try getTachyonMap(io, "input/day7.txt");
     const splitCount = calculateSplits(map);
     std.debug.print("{d}\n", .{ splitCount });
 }
 
-fn getTachyonMap(path: []const u8) ![]const u8 {
-    var file = try std.fs.cwd().openFile(path, .{});
-    defer file.close();
-
-    const buffer = try allocator.alloc(u8, try file.getEndPos());
-    _ = try file.readAll(buffer);
-
-    return buffer;
+fn getTachyonMap(io: std.Io, path: []const u8) ![]const u8 {
+    return std.Io.Dir.cwd().readFileAlloc(io, path, allocator, .unlimited);
 }
 
 fn getLineWidth(data: []const u8) usize {
@@ -62,7 +57,7 @@ fn calculateSplits(map: []const u8) u64 {
 }
 
 test "example" {
-    const map = try getTachyonMap("input/day7-example.txt");
+    const map = try getTachyonMap(std.testing.io, "input/day7-example.txt");
     const splitCount = calculateSplits(map);
     try std.testing.expectEqual(40, splitCount);
 }

@@ -3,18 +3,19 @@ const std = @import("std");
 var strBuffer: [64]u8 = undefined;
 const allocator = std.heap.page_allocator;
 
-pub fn main() !void {
-    const total = try getTotal("input/day2.txt");
+pub fn main(init: std.process.Init) !void {
+    const io = init.io;
+    const total = try getTotal(io, "input/day2.txt");
     std.debug.print("total: {d}", .{total});
 }
 
-fn getTotal(path: []const u8) !u64 {
+fn getTotal(io: std.Io, path: []const u8) !u64 {
     var result: u64 = 0;
 
-    var file = try std.fs.cwd().openFile(path, .{});
-    defer file.close();
+    var file = try std.Io.Dir.cwd().openFile(io, path, .{});
+    defer file.close(io);
 
-    var reader = file.reader(&strBuffer);
+    var reader = file.reader(io, &strBuffer);
 
     while (try reader.interface.takeDelimiter(',')) |_line| {
         const line = std.mem.trim(u8, _line, " \t\r\n");
@@ -91,7 +92,7 @@ fn addRepeats(repeats: []const u64) u64 {
 }
 
 test "test example input" {
-    const total = try getTotal("input/day2-example.txt");
+    const total = try getTotal(std.testing.io, "input/day2-example.txt");
     try std.testing.expectEqual(4174379265, total);
 }
 

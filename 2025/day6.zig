@@ -3,8 +3,9 @@ const std = @import("std");
 const allocator = std.heap.page_allocator;
 var strBuffer: [1024 * 20]u8 = undefined;
 
-pub fn main() !void {
-    const problems = try getProblemsData("input/day6.txt");
+pub fn main(init: std.process.Init) !void {
+    const io = init.io;
+    const problems = try getProblemsData(io, "input/day6.txt");
     const result = solveAndSumProblems(problems);
     std.debug.print("{d}\n", .{result});
 }
@@ -22,11 +23,11 @@ const Problems = struct {
     }
 };
 
-fn getProblemsData(path: []const u8) !Problems {
-    var file = try std.fs.cwd().openFile(path, .{});
-    defer file.close();
+fn getProblemsData(io: std.Io, path: []const u8) !Problems {
+    var file = try std.Io.Dir.cwd().openFile(io, path, .{});
+    defer file.close(io);
 
-    var reader = file.reader(&strBuffer);
+    var reader = file.reader(io, &strBuffer);
 
     var numbers: std.ArrayList(u64) = .empty;
     defer numbers.deinit(allocator);
@@ -90,13 +91,13 @@ fn solveAndSumProblems(problems: Problems) u64 {
 }
 
 test "example" {
-    const problems = try getProblemsData("input/day6-example.txt");
+    const problems = try getProblemsData(std.testing.io, "input/day6-example.txt");
     const result = solveAndSumProblems(problems);
     try std.testing.expectEqual(4277556, result);
 }
 
 test "read problem file" {
-    const problems = try getProblemsData("input/day6-example.txt");
+    const problems = try getProblemsData(std.testing.io, "input/day6-example.txt");
 
     try std.testing.expectEqual(4, problems.problemCount);
     try std.testing.expectEqual(4, problems.lineCount);

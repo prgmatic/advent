@@ -1,10 +1,11 @@
 const std = @import("std");
 const allocator = std.heap.smp_allocator;
 
-pub fn main() !void {
+pub fn main(init: std.process.Init) !void {
+    const io = init.io;
     std.debug.print("Hello\n", .{});
     
-    const locations = try readInput("input/day1.txt");
+    const locations = try readInput(io, "input/day1.txt");
     const left = locations.left;
     const right = locations.right;
 
@@ -19,14 +20,14 @@ pub fn main() !void {
     std.debug.print("Result {d}\n", .{result});
 }
 
-fn readInput(path: []const u8) !struct { left: []u32, right: []u32} {
-    var file = try std.fs.cwd().openFile(path, .{});
-    defer file.close();
+fn readInput(io: std.Io, path: []const u8) !struct { left: []u32, right: []u32} {
+    var file = try std.Io.Dir.cwd().openFile(io, path, .{});
+    defer file.close(io);
 
     var strBuffer: [4096]u8 = undefined;
 
-    var reader = file.reader(&strBuffer);
-    const io = &reader.interface;
+    var reader = file.reader(io, &strBuffer);
+    const r = &reader.interface;
 
     var leftList: std.ArrayList(u32) = .empty;
     defer leftList.deinit(allocator);
@@ -34,7 +35,7 @@ fn readInput(path: []const u8) !struct { left: []u32, right: []u32} {
     defer rightList.deinit(allocator);
 
     while(true) {
-        const word = try io.takeDelimiter('\n');
+        const word = try r.takeDelimiter('\n');
 
         if(word != null) {
             var numItr = std.mem.splitSequence(u8, word.?, "   ");

@@ -3,17 +3,18 @@ const std = @import("std");
 var strBuffer: [256]u8 = undefined;
 const allocator = std.heap.page_allocator;
 
-pub fn main() !void {
-    const database = try getDatabase("input/day5.txt");
+pub fn main(init: std.process.Init) !void {
+    const io = init.io;
+    const database = try getDatabase(io, "input/day5.txt");
     const count = try getFreshIdCount(database);
     std.debug.print("fresh count: {d}", .{count});
 }
 
-fn getDatabase(path: []const u8) !Database {
-    var file = try std.fs.cwd().openFile(path, .{});
-    defer file.close();
+fn getDatabase(io: std.Io, path: []const u8) !Database {
+    var file = try std.Io.Dir.cwd().openFile(io, path, .{});
+    defer file.close(io);
 
-    var reader = file.reader(&strBuffer);
+    var reader = file.reader(io, &strBuffer);
 
     const ranges = try getFreshRanges(&reader.interface);
     const ids = try getItemIds(&reader.interface);
@@ -21,7 +22,7 @@ fn getDatabase(path: []const u8) !Database {
     return .{ .freshRanges = ranges, .itemIds = ids };
 }
 
-fn getFreshRanges(reader: *std.io.Reader) ![]const Range {
+fn getFreshRanges(reader: *std.Io.Reader) ![]const Range {
     var freshRanges: std.ArrayList(Range) = .empty;
     defer freshRanges.deinit(allocator);
 
@@ -49,7 +50,7 @@ fn getFreshRanges(reader: *std.io.Reader) ![]const Range {
     return freshRanges.toOwnedSlice(allocator);
 }
 
-fn getItemIds(reader: *std.io.Reader) ![]const u64 {
+fn getItemIds(reader: *std.Io.Reader) ![]const u64 {
     var ids: std.ArrayList(u64) = .empty;
     defer ids.deinit(allocator);
 
@@ -162,13 +163,13 @@ const Database = struct {
 };
 
 test "example" {
-    const database = try getDatabase("input/day5-example.txt");
+    const database = try getDatabase(std.testing.io, "input/day5-example.txt");
     const count = getFreshCount(database);
     try std.testing.expectEqual(3, count);
 }
 
 test "example two" {
-    const database = try getDatabase("input/day5-example.txt");
+    const database = try getDatabase(std.testing.io, "input/day5-example.txt");
     const freshIds = try getFreshIdCount(database);
     try std.testing.expectEqual(14, freshIds);
 }
@@ -186,7 +187,7 @@ test "collapse ranges" {
 }
 
 test "read database" {
-    const database = try getDatabase("input/day5-example.txt");
+    const database = try getDatabase(std.testing.io, "input/day5-example.txt");
 
     try std.testing.expectEqual(4, database.freshRanges.len);
     try std.testing.expectEqual(3, database.freshRanges[0].lower);
