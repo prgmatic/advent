@@ -1,0 +1,47 @@
+# Input
+obbvb
+
+# Expected 1
+16
+
+# Input
+roygbv
+
+# Expected 1
+11
+
+# Input
+vbgyor
+
+# Expected 1
+30
+
+# Input
+vvvvvv
+
+# Expected 1
+35
+
+# Input
+rybryb
+
+# Expected 2
+32
+
+# Input
+vrvbvg
+
+# Expected 2
+33
+
+# Input
+groovyyoyo
+
+# Expected 2
+55
+
+# Input
+roygbvroygbvroygbv
+
+# Expected 2
+103
