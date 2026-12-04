@@ -1,33 +1,52 @@
 -- Shared Neovim config for all Advent of Code years (advent/<year>/dayN.zig).
--- Loaded via 'exrc' when nvim is started in this directory.
+-- Loaded via 'exrc' when nvim is started in this directory (re-run :trust
+-- after editing this file).
 --
--- :RunFile  - save and `zig run` the current file
--- :RunTests - save and `zig test` the current file
+-- :RunFile  (<space>b in init.lua)
+-- :RunTests (<space>t in init.lua)
+--
+-- Years with a runner.zig (2026+), where solutions export
+--   pub fn solve(init: std.process.Init, input: []const u8) !T
+-- go through the runner:
+--   :RunFile  prints the result for input/<day>.txt
+--   :RunTests checks input/examples/<day>.txt against its expected result
+-- Other years `zig run` / `zig test` the file directly.
 --
 -- Commands run from the file's own directory (e.g. advent/2025/), so
 -- relative paths like "input/day1.txt" resolve for every year.
 
-local function run_zig(buf, subcmd)
-  local path = vim.api.nvim_buf_get_name(buf)
+local function save_and_run(buf, dir, cmd)
   vim.api.nvim_buf_call(buf, function()
     vim.cmd("write")
   end)
-  local dir = vim.fn.fnamemodify(path, ":h")
-  local file = vim.fn.fnamemodify(path, ":t")
-  vim.cmd("!cd " .. vim.fn.shellescape(dir) .. " && zig " .. subcmd .. " " .. vim.fn.shellescape(file))
+  vim.cmd("!cd " .. vim.fn.shellescape(dir) .. " && " .. cmd)
 end
 
 vim.api.nvim_create_autocmd({ "BufNewFile", "BufReadPost" }, {
   pattern = "*.zig",
   callback = function(args)
     local buf = args.buf
+    local path = vim.api.nvim_buf_get_name(buf)
+    local dir = vim.fn.fnamemodify(path, ":h")
+    local file = vim.fn.fnamemodify(path, ":t")
+    local name = vim.fn.fnamemodify(path, ":t:r")
+    local uses_runner = name ~= "runner" and vim.fn.filereadable(dir .. "/runner.zig") == 1
+
+    local function run(mode)
+      if uses_runner then
+        save_and_run(buf, dir, "zig run --dep solution -Mroot=runner.zig -Msolution="
+          .. vim.fn.shellescape(file) .. " -- " .. mode .. " " .. vim.fn.shellescape(name))
+      else
+        save_and_run(buf, dir, "zig " .. (mode == "run" and "run" or "test") .. " " .. vim.fn.shellescape(file))
+      end
+    end
 
     vim.api.nvim_buf_create_user_command(buf, "RunFile", function()
-      run_zig(buf, "run")
-    end, { desc = "Save and run current Zig file" })
+      run("run")
+    end, { desc = "Save and run current Zig file (real input in runner years)" })
 
     vim.api.nvim_buf_create_user_command(buf, "RunTests", function()
-      run_zig(buf, "test")
-    end, { desc = "Save buffer and run Zig tests for current file" })
+      run("test")
+    end, { desc = "Save and test current Zig file (example check in runner years)" })
   end,
 })
