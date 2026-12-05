@@ -6,10 +6,12 @@
 -- :RunTests (<space>t in init.lua)
 --
 -- Years with a runner.zig (2026+), where solutions export
---   pub fn solve(init: std.process.Init, input: []const u8) !T
+--   pub fn solve1(init: std.process.Init, input: []const u8) !T
+--   pub fn solve2(...) (optional)
 -- go through the runner:
 --   :RunFile  prints the result for input/<day>.txt
---   :RunTests checks input/examples/<day>.txt against its expected result
+--   :RunTests runs the day file's `test` blocks, then checks
+--             input/examples/<day>.txt against its expected results
 -- Other years `zig run` / `zig test` the file directly.
 --
 -- Commands run from the file's own directory (e.g. advent/2025/), so
@@ -34,8 +36,14 @@ vim.api.nvim_create_autocmd({ "BufNewFile", "BufReadPost" }, {
 
     local function run(mode)
       if uses_runner then
-        save_and_run(buf, dir, "zig run --dep solution -Mroot=runner.zig -Msolution="
-          .. vim.fn.shellescape(file) .. " -- " .. mode .. " " .. vim.fn.shellescape(name))
+        local runner = "zig run --dep solution -Mroot=runner.zig -Msolution="
+          .. vim.fn.shellescape(file) .. " -- " .. mode .. " " .. vim.fn.shellescape(name)
+        if mode == "test" then
+          -- Run the day file's own `test` blocks, then the examples; both always run.
+          runner = "echo '== unit tests =='; zig test " .. vim.fn.shellescape(file)
+            .. "; echo; echo '== examples =='; " .. runner
+        end
+        save_and_run(buf, dir, runner)
       else
         save_and_run(buf, dir, "zig " .. (mode == "run" and "run" or "test") .. " " .. vim.fn.shellescape(file))
       end
