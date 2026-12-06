@@ -1,0 +1,8 @@
+# Input
+[9] [*9] [/2] [1->9] [oct] [bksp]
+
+# Expected 1
+4268
+
+# Expected 2
+35332647
